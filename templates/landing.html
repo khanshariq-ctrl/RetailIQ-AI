@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}RetailIQ | Intelligent inventory and demand planning{% endblock %}
+{% block body %}
+<div class="public-landing">
+  <section class="landing-hero">
+    <div class="container landing-hero-inner">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-7">
+          <p class="landing-eyebrow mb-3">AI-powered inventory intelligence</p>
+          <h1 class="landing-title">Make smarter stock decisions with RetailIQ.</h1>
+          <p class="landing-copy mt-4">Bring inventory visibility, demand planning, and replenishment decisions into one clear operational view—so teams can work with better information and less friction.</p>
+          <div class="landing-actions d-flex flex-wrap gap-3 mt-4">
+            <a class="btn btn-light" href="{{ url_for('register') }}">Get started</a>
+            <a class="btn btn-outline-light" href="{{ url_for('login') }}">Sign in</a>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="landing-visual">
+            <div class="landing-visual-card">
+              <span class="landing-visual-label">A clearer path from data to action</span>
+              <div class="landing-flow" aria-label="Inventory data, demand insight, and stock decisions">
+                <div class="landing-flow-step"><i class="bi bi-box-seam"></i><span>Inventory data</span></div>
+                <i class="bi bi-arrow-right landing-flow-arrow" aria-hidden="true"></i>
+                <div class="landing-flow-step"><i class="bi bi-graph-up-arrow"></i><span>Demand insight</span></div>
+                <i class="bi bi-arrow-right landing-flow-arrow" aria-hidden="true"></i>
+                <div class="landing-flow-step"><i class="bi bi-signpost-split"></i><span>Stock decisions</span></div>
+              </div>
+              <p class="text-white-50 small mt-4 mb-0">A practical foundation for more informed retail operations.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-principles" aria-label="RetailIQ business principles">
+    <div class="container py-4">
+      <div class="row g-3">
+        <div class="col-md-4"><div class="landing-principle"><p>“The right stock, in the right place, at the right time.”</p></div></div>
+        <div class="col-md-4"><div class="landing-principle"><p>“Better information makes better business decisions.”</p></div></div>
+        <div class="col-md-4"><div class="landing-principle"><p>“What gets measured gets managed.”</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container landing-section">
+    <div class="text-center mb-5">
+      <p class="eyebrow">Built for retail operations</p>
+      <h2 class="display-title">Plan demand. Protect availability. Operate with clarity.</h2>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4"><article class="landing-feature"><div class="feature-icon"><i class="bi bi-boxes"></i></div><h3>Inventory visibility</h3><p>Keep product, warehouse, supplier, and movement information connected in one working view.</p></article></div>
+      <div class="col-md-4"><article class="landing-feature"><div class="feature-icon"><i class="bi bi-graph-up"></i></div><h3>Demand planning</h3><p>Use available sales history and forecasting tools to understand demand signals and stock needs.</p></article></div>
+      <div class="col-md-4"><article class="landing-feature"><div class="feature-icon"><i class="bi bi-arrow-left-right"></i></div><h3>Operational decisions</h3><p>Review replenishment risks and warehouse context to support practical next steps for your team.</p></article></div>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Inventory valuation | RetailIQ{% endblock %}
+{% block app_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div><p class="eyebrow mb-1">Purchase cost basis</p><h1 class="display-title mb-0">Inventory valuation</h1></div>
+  <div class="panel px-4 py-3"><small class="text-secondary">Total sellable inventory</small><h3 class="mb-0">{{ total|currency }}</h3></div>
+</div>
+<section class="panel overflow-hidden">
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th class="ps-4">Product</th><th>Warehouse</th><th>On hand</th><th>Reserved</th><th>Unavailable</th><th>Sellable</th><th>Purchase cost</th><th>Value</th></tr></thead>
+    <tbody>{% for row in rows %}<tr><td class="ps-4"><strong>{{ row.name }}</strong><small class="d-block text-secondary">{{ row.sku }}</small></td><td>{{ row.warehouse_name }}</td><td>{{ row.on_hand }}</td><td>{{ row.reserved }}</td><td>{{ row.damaged + row.expired }}</td><td>{{ row.sellable_stock }}</td><td>{{ row.purchase_price|currency }}</td><td>{{ row.inventory_value|currency }}</td></tr>{% else %}<tr><td colspan="8" class="p-4 text-center text-secondary">No active warehouse stock records are available.</td></tr>{% endfor %}</tbody>
+  </table></div><p class="small text-secondary px-3 py-2 mb-0">Value = max(on hand − reserved − damaged − expired, 0) × purchase/unit cost. Archived products are excluded.</p>
+</section>
+{% endblock %}

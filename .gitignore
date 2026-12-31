@@ -1,0 +1,37 @@
+__pycache__/
+*.py[cod]
+.env
+instance/*.db
+instance/*.sqlite3
+models/*.joblib
+reports/*
+!reports/.gitkeep
+uploads/*
+!uploads/.gitkeep
+.venv/
+# Additional exclusions
+.env.*
+!.env.example
+*.sqlite
+*.db-journal
+backups/
+*.log
+.vscode/
+.idea/
+# Local testing and profiling databases
+work/*.db
+work/*.sqlite
+work/*.sqlite3
+
+# Large trained ML models
+models/*.joblib
+
+# Uploaded datasets
+uploads/*.csv
+Untitled-1.html
+PROJECT_AUDIT.md
+docs/data_quality_2026-10-17.md
+# Unused forecasting backup
+services/forecasting_backup.py
+# Internal pre-upgrade database validation report
+docs/pre_upgrade_validation.md

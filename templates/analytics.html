@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Analytics | RetailIQ{% endblock %}
+{% block app_content %}
+<div class="analytics-page">
+  <header class="analytics-header">
+    <div>
+      <p class="eyebrow mb-1">Business intelligence</p>
+      <h1 class="display-title">Executive overview</h1>
+      <p class="analytics-subtitle mb-0">Sales and inventory performance{% if analytics.filters.date_from or analytics.filters.date_to %} · {{ analytics.filters.date_from or 'All time' }} to {{ analytics.filters.date_to or 'Today' }}{% else %} · All available transaction history{% endif %}</p>
+    </div>
+    <div class="d-flex align-items-center gap-2"><a href="{{ url_for('data_import') }}" class="btn btn-primary"><i class="bi bi-upload me-1"></i>Import dataset</a></div>
+  </header>
+
+  <form class="analytics-filters" method="get" action="{{ url_for('analytics') }}">
+    <label><span>From</span><input class="form-control" type="date" name="date_from" value="{{ analytics.filters.date_from }}"></label>
+    <label><span>To</span><input class="form-control" type="date" name="date_to" value="{{ analytics.filters.date_to }}"></label>
+    <label><span>Warehouse</span><select class="form-select" name="warehouse"><option value="">All warehouses</option>{% for option in analytics.options.warehouses %}<option value="{{ option }}" {{ 'selected' if analytics.filters.warehouse == option }}>{{ option }}</option>{% endfor %}</select></label>
+    <label><span>Category</span><select class="form-select" name="category"><option value="">All categories</option>{% for option in analytics.options.categories %}<option value="{{ option }}" {{ 'selected' if analytics.filters.category == option }}>{{ option }}</option>{% endfor %}</select></label>
+    <button class="btn btn-outline-light" type="submit">Apply filters</button><a class="analytics-reset" href="{{ url_for('analytics') }}">Reset</a>
+  </form>
+
+  {% if analytics.has_data %}
+  <section class="analytics-kpis" aria-label="Executive metrics">
+    <article class="analytics-kpi"><p>Net revenue</p><strong>{{ analytics.metrics.revenue|currency }}</strong><small>{{ analytics.metrics.transaction_rows }} matching transaction rows</small></article>
+    <article class="analytics-kpi"><p>Gross profit</p>{% if analytics.cost_data_complete and analytics.metrics.revenue > 0 %}<strong>{{ analytics.metrics.profit|currency }}</strong><small>{{ analytics.metrics.margin|round(1) }}% gross margin · historical recorded cost</small>{% elif analytics.metrics.revenue <= 0 %}<strong class="metric-unavailable">No net sales</strong><small>Gross profit needs positive net sales</small>{% else %}<strong class="metric-unavailable">Unavailable</strong><small>Complete transaction cost data to calculate</small>{% endif %}</article>
+    <article class="analytics-kpi"><p>Units sold</p><strong>{{ analytics.metrics.units_sold|int }}</strong><small>Net of {{ analytics.metrics.returned_units|int }} returned units</small></article>
+    <article class="analytics-kpi"><p>Distinct SKUs sold</p><strong>{{ analytics.metrics.products_sold|int }}</strong><small>Products with positive net units</small></article>
+    <article class="analytics-kpi"><p>Low stock</p><strong>{{ analytics.metrics.low_stock|int }}</strong><small>At or below reorder level</small></article>
+    <article class="analytics-kpi"><p>Inventory value</p><strong>{{ analytics.metrics.inventory_value|currency }}</strong><small>{{ analytics.metrics.inventory_units|int }} active units on hand</small></article>
+  </section>
+
+  <section class="analytics-grid">
+    <article class="analytics-panel panel-region"><div class="analytics-panel-head"><div><p class="panel-kicker">Performance ranking</p><h2>Sales by region</h2></div></div>
+      {% if analytics.regions %}<div class="region-list">{% for item in analytics.regions %}<div class="region-row"><div class="d-flex justify-content-between gap-2"><span>{{ item.label }}</span><strong>{{ item.value|currency }}</strong></div><div class="region-track"><span style="width: {{ (item.value / (analytics.regions[0].value or 1) * 100)|round|int }}%"></span></div></div>{% endfor %}</div><p class="panel-footnote">{{ 'Imported transaction regions' if analytics.has_region_data else 'Warehouse sales ranking used because transaction regions are unavailable.' }}</p>{% else %}<div class="chart-empty">No regional or warehouse sales records for these filters.</div>{% endif %}
+    </article>
+
+    <article class="analytics-panel panel-category"><div class="analytics-panel-head"><div><p class="panel-kicker">01 · Sales mix</p><h2>Revenue by category</h2></div></div>
+      {% if analytics.categories and analytics.metrics.revenue > 0 %}<div class="chart-wrap category-chart-wrap"><canvas id="categoryChart" role="img" aria-label="Revenue by category"></canvas></div>{% else %}<div class="chart-empty">No category revenue is available for these filters.</div>{% endif %}
+    </article>
+
+    <article class="analytics-panel panel-trend"><div class="analytics-panel-head"><div><p class="panel-kicker">02 · Trend analysis</p><h2>Monthly revenue trend</h2></div></div>
+      {% if analytics.monthly|length > 1 %}<div class="chart-wrap trend-chart-wrap"><canvas id="revenueChart" role="img" aria-label="Monthly revenue trend"></canvas></div>{% else %}<div class="chart-empty">At least two calendar months are needed to show a revenue trend.</div>{% endif %}
+    </article>
+
+    <article class="analytics-panel panel-products"><div class="analytics-panel-head"><div><p class="panel-kicker">03 · Product leaders</p><h2>Top products by revenue</h2></div></div>
+      {% if analytics.top_products and analytics.metrics.revenue > 0 %}<div class="chart-wrap product-chart-wrap"><canvas id="productChart" role="img" aria-label="Top products by revenue"></canvas></div>{% else %}<div class="chart-empty">No product revenue is available for these filters.</div>{% endif %}
+    </article>
+
+    <article class="analytics-panel panel-profit"><div class="analytics-panel-head"><div><p class="panel-kicker">04 · Unit economics</p><h2>Gross profit by top product</h2></div></div>
+      {% if analytics.cost_data_complete and analytics.top_products and analytics.metrics.revenue > 0 %}<div class="chart-wrap product-chart-wrap"><canvas id="profitChart" role="img" aria-label="Gross profit by top product"></canvas></div><p class="panel-footnote">Gross profit = net revenue minus cost of goods sold, using historical purchase prices recorded on each transaction.</p>
+      {% elif analytics.metrics.revenue <= 0 %}<div class="chart-empty">No positive net sales are available for these filters, so there is no gross profit contribution to chart.</div>
+      {% elif not analytics.has_cost_data %}<div class="chart-empty">Profit is unavailable because these transactions have no recorded purchase cost. Import or maintain purchase prices to calculate gross profit.</div>
+      {% else %}<div class="chart-empty">Profit is unavailable because purchase cost is missing on some sold transaction rows. Complete the historical cost data to calculate gross profit reliably.</div>{% endif %}
+    </article>
+
+    <article class="analytics-panel panel-abc"><div class="analytics-panel-head"><div><p class="panel-kicker">Inventory intelligence</p><h2>ABC &amp; velocity</h2></div></div><div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Product</th><th class="text-end">Revenue</th><th>ABC</th><th>Velocity</th></tr></thead><tbody>{% for item in segments[:8] %}<tr><td>{{ item.name }}</td><td class="text-end">{{ item.revenue|currency }}</td><td><span class="rank-pill">{{ item.abc }}</span></td><td>{{ item.velocity }}</td></tr>{% else %}<tr><td colspan="4" class="text-secondary">No active inventory products.</td></tr>{% endfor %}</tbody></table></div>
+      <div class="inventory-alerts"><span><i class="bi bi-exclamation-circle me-1"></i>{{ analytics.metrics.low_stock }} low-stock products</span><a href="{{ url_for('inventory') }}">Review inventory <i class="bi bi-arrow-up-right"></i></a></div>
+    </article>
+
+    <article class="analytics-panel panel-advanced"><div class="analytics-panel-head"><div><p class="panel-kicker">Decision support</p><h2>Advanced analysis</h2></div></div><p class="panel-footnote">Run analytical modules on the imported operational dataset.</p><div class="advanced-list">{% for key,label in [('segmentation','K-Means segmentation'),('classification','Demand classification'),('association','Apriori market basket'),('q_learning','Q-learning simulation')] %}<form method="post" action="{{ url_for('advanced',module=key) }}">{{ delete_form.hidden_tag() }}<button>{{ label }}<i class="bi bi-arrow-up-right"></i></button></form>{% endfor %}</div></article>
+  </section>
+  {% else %}<section class="analytics-empty"><i class="bi bi-database-add"></i><h2>No transactions match these filters</h2><p>Import validated sales history or adjust the selected date, warehouse, and category.</p><a href="{{ url_for('data_import') }}" class="btn btn-primary">Import sales data</a></section>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if analytics.has_data %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+(() => {
+  const data = {{ analytics|tojson }};
+  const money = value => new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR', maximumFractionDigits:0}).format(Number(value) || 0);
+  const muted = '#b4b4c0', grid = 'rgba(255,255,255,.09)', red = '#e63946';
+  const tooltip = {backgroundColor:'#181820',borderColor:'#373741',borderWidth:1,titleColor:'#fff',bodyColor:'#e3e3eb',padding:12,callbacks:{label:ctx => `${ctx.dataset.label || ctx.label}: ${money(ctx.raw)}`}};
+  const axisTicks = {color:muted,font:{size:14,family:'Inter,system-ui,sans-serif'}};
+  const make = (id, config) => { const el = document.getElementById(id); if (el && window.Chart) new Chart(el, config); };
+  const monthLabels = data.monthly.map(item => item.label);
+  if (document.getElementById('revenueChart')) make('revenueChart', {
+    type:'line', data:{labels:monthLabels,datasets:[{label:'Revenue',data:data.monthly.map(item => Number(item.value)||0),borderColor:red,backgroundColor:'rgba(230,57,70,.16)',pointBackgroundColor:red,pointBorderColor:'#121218',pointRadius:3,pointHoverRadius:5,borderWidth:2.5,fill:true,tension:.25}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip},scales:{x:{grid:{display:false},ticks:{...axisTicks,maxRotation:0,autoSkip:true,maxTicksLimit:12},border:{color:grid}},y:{beginAtZero:true,grid:{color:grid},ticks:{...axisTicks,callback:value=>money(value)},border:{display:false}}}}
+  });
+  if (document.getElementById('categoryChart')) {
+    const total = data.categories.reduce((sum,item)=>sum+(Number(item.value)||0),0);
+    make('categoryChart',{type:'doughnut',data:{labels:data.categories.map(item=>item.label||'Uncategorized'),datasets:[{data:data.categories.map(item=>Number(item.value)||0),backgroundColor:['#e63946','#ff6b75','#b92f3b','#f28e8b','#84515a','#d85c72','#85414e','#a9a9b4','#5c5c68'],borderColor:'#121218',borderWidth:3,hoverOffset:5}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'right',labels:{color:muted,boxWidth:11,usePointStyle:true,padding:12,font:{size:14}},title:{display:false}},tooltip:{...tooltip,callbacks:{label:ctx=>{const value=Number(ctx.raw)||0;const pct=total?value/total*100:0;return `${ctx.label}: ${money(value)} (${pct.toFixed(1)}%)`;}}}}}});
+  }
+  const top = [...data.top_products].reverse();
+  const barConfig = (metric, colorFn) => ({type:'bar',data:{labels:top.map(item=>item.label||'Unnamed product'),datasets:[{label:metric,data:top.map(item=>Number(item[metric==='Revenue'?'value':'profit'])||0),backgroundColor:top.map(colorFn),borderRadius:4,barThickness:18}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip},scales:{x:{grid:{color:grid},ticks:{...axisTicks,callback:value=>money(value)},border:{display:false}},y:{grid:{display:false},ticks:{color:'#e8e8ee',font:{size:14},callback(value){const label=this.getLabelForValue(value);return label.length>26?label.slice(0,24)+'…':label;}},border:{display:false}}}}});
+  if (document.getElementById('productChart')) make('productChart',barConfig('Revenue',()=> 'rgba(230,57,70,.86)'));
+  if (document.getElementById('profitChart')) make('profitChart',barConfig('Gross profit',item=>item.profit<0?'#f0a2a7':'#e63946'));
+})();
+</script>
+{% endif %}
+{% endblock %}
